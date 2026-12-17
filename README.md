@@ -21,66 +21,54 @@ partio-tapahtumat/
 ├── client/          # Vite + React (TypeScript) -frontend
 ├── server/          # Express (TypeScript) -backend
 ├── scripts/
-│   └── create-table.sh   # DynamoDB-taulun luontiskripti
+│   └── create-table.sh   # tuotannon DynamoDB-taulun luontiskripti
+├── docker-compose.yml    # paikallinen DynamoDB
 ├── .env.example
 └── vercel.json
 ```
 
 ## Aloitus
 
-### 1. Asenna riippuvuudet
+Tarvitset Node.js:n (22 tai uudempi) ja Dockerin. AWS- tai Google-tunnuksia ei tarvita.
 
 ```bash
 npm install
-```
-
-### 2. Luo DynamoDB-taulu
-
-Vaatii AWS CLI:n ja konfiguroidut tunnukset (`aws configure`).
-
-```bash
-./scripts/create-table.sh
-```
-
-Taulu `partio-tapahtumat` luodaan alueelle `eu-north-1` (oletus). Taulussa on:
-
-- Avain: `pk` (HASH) = `"EVENT"`, `sk` (RANGE) = tapahtuman id
-- GSI `startsAtIndex` alkamisajan mukaista lajittelua varten
-
-### 3. Google-kalenteri (palvelutili)
-
-1. Luo palvelutili [Google Cloud Console](https://console.cloud.google.com/): _IAM & Admin → Service Accounts → Create Service Account_.
-2. Ota käyttöön **Google Calendar API** projektissa.
-3. Lataa palvelutilin JSON-avain ja tallenna se esim. `server/service-account-key.json`.
-4. Jaa kohdekalenteri palvelutilin sähköpostiosoitteelle (oikeudella _"Make changes to events"_).
-5. Aseta `GOOGLE_CALENDAR_ID`-ympäristömuuttuja kalenterin id:ksi (esim. `xxx@group.calendar.google.com`).
-
-### 4. Ympäristömuuttujat
-
-Kopioi `.env.example` → `.env` ja täytä arvot:
-
-```bash
-cp .env.example .env
-```
-
-Tärkeimmät:
-
-- `ADMIN_PASSWORD` – salasana, jolla lisäys/muokkaus/poisto suojataan
-- `SESSION_SECRET` – pitkä satunnainen merkkijono
-- `AWS_REGION`, `DYNAMODB_TABLE`
-- `GOOGLE_SERVICE_ACCOUNT_KEY` – palvelutilin avaintiedoston polku
-- `GOOGLE_CALENDAR_ID` – kalenterin id
-
-### 5. Käynnistä
-
-```bash
+cp .env.example .env     # toimii sellaisenaan
+docker compose up -d --wait   # paikallinen DynamoDB, portti 8100
+npm run db:setup         # taulu, salasana ja esimerkkitapahtumat
 npm run dev
 ```
 
 - Frontend: http://localhost:5173
 - Backend: http://localhost:4000
 
-Kirjaudu sisään `ADMIN_PASSWORD`-salasanalla, lisää tapahtuma ja tarkista, että se näkyy DynamoDB:ssä ja Google-kalenterissa.
+Kirjaudu salasanalla `partio`. Paikallinen tietokanta on muistissa: kun kontti pysähtyy, aja `npm run db:setup` uudelleen.
+
+`DYNAMODB_ENDPOINT` ohjaa sovelluksen paikalliseen tietokantaan. Niin kauan kuin se on asetettu, AWS:ään ei oteta yhteyttä.
+
+### Google-kalenteri (vapaaehtoinen paikallisesti)
+
+Ilman kalenteriasetuksia tapahtumat tallentuvat paikallisesti vain tietokantaan. Tuotannossa puuttuva asetus on virhe.
+
+1. Luo palvelutili [Google Cloud Console](https://console.cloud.google.com/): _IAM & Admin → Service Accounts → Create Service Account_.
+2. Ota käyttöön **Google Calendar API** projektissa.
+3. Lataa palvelutilin JSON-avain projektin juureen nimellä `service-account-key.json` ja aseta `GOOGLE_SERVICE_ACCOUNT_KEY=./service-account-key.json`.
+4. Jaa kohdekalenteri palvelutilin sähköpostiosoitteelle (oikeudella _"Make changes to events"_).
+5. Aseta `GOOGLE_CALENDAR_ID`-ympäristömuuttuja kalenterin id:ksi (esim. `xxx@group.calendar.google.com`).
+
+### Tuotannon DynamoDB-taulu
+
+Taulu luodaan kerran. Vaatii AWS CLI:n ja konfiguroidut tunnukset. Poista ensin `DYNAMODB_ENDPOINT` käytöstä `.env`-tiedostosta, jotta salasana menee oikeaan tauluun.
+
+```bash
+DYNAMODB_TABLE=partio-tapahtumat ./scripts/create-table.sh
+npm run set-admin-password -w server
+```
+
+Taulussa on:
+
+- Avain: `pk` (HASH) = `"EVENT"`, `sk` (RANGE) = tapahtuman id
+- GSI `startsAtIndex` alkamisajan mukaista lajittelua varten
 
 ## API
 

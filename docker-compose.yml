@@ -1,0 +1,14 @@
+# Local development database: an in-memory DynamoDB, so nothing touches AWS.
+# Port 8100, because 8000 is everyone's favourite. Data is gone when the
+# container stops; `npm run db:setup` puts the table and samples back.
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:3.1.0
+    ports:
+      - "8100:8000"
+    healthcheck:
+      # Any HTTP answer means it is up; an unsigned request gets a 400.
+      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://localhost:8000"]
+      interval: 2s
+      timeout: 5s
+      retries: 15

@@ -4,7 +4,14 @@ import { randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import type { Event, EventData } from '../types.js';
 
-const client = new DynamoDBClient({ region: config.awsRegion });
+export const client = new DynamoDBClient({
+	region: config.awsRegion,
+	// Explicit credentials, so a developer's own AWS profile is never consulted.
+	...(config.dynamoEndpoint && {
+		endpoint: config.dynamoEndpoint,
+		credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
+	}),
+});
 const docClient = DynamoDBDocumentClient.from(client);
 
 const TABLE = config.dynamoTable;

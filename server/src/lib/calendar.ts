@@ -13,6 +13,15 @@ function assertCalendarConfigured() {
 }
 
 /**
+ * Whether to sync at all. Only local development may go without a calendar: in
+ * production a missing setting must fail the request, not silently drop events
+ * from the troop's calendar.
+ */
+export const calendarEnabled =
+	process.env.NODE_ENV === 'production' ||
+	Boolean((config.googleServiceAccountKey || config.googleServiceAccountJSON) && config.googleCalendarId);
+
+/**
  * Google Calendar integration using a service account.
  *
  * Setup:

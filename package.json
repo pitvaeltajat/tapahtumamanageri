@@ -11,6 +11,7 @@
 		"dev": "concurrently -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
 		"dev:server": "npm run dev -w server",
 		"dev:client": "npm run dev -w client",
+		"db:setup": "npm run db:setup -w server",
 		"build": "npm run build -w server && npm run build -w client",
 		"start": "npm run start -w server",
 		"lint": "npm run lint -w server && npm run lint -w client"

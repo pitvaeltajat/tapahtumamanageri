@@ -129,6 +129,10 @@ export function createApp(): express.Express {
 
 		try {
 			const event = await db.createEvent(parsed.data);
+			if (!calendar.calendarEnabled) {
+				res.status(201).json(event);
+				return;
+			}
 			try {
 				const googleEventId = await calendar.insertEvent(parsed.data);
 				if (!googleEventId) {
@@ -166,7 +170,9 @@ export function createApp(): express.Express {
 			}
 
 			let googleEventId = existing.googleEventId;
-			if (googleEventId) {
+			if (!calendar.calendarEnabled) {
+				// Local development without a calendar: save to the database only.
+			} else if (googleEventId) {
 				await calendar.updateEvent(googleEventId, parsed.data);
 			} else {
 				googleEventId = await calendar.insertEvent(parsed.data);
@@ -192,7 +198,7 @@ export function createApp(): express.Express {
 				return;
 			}
 
-			if (existing.googleEventId) {
+			if (existing.googleEventId && calendar.calendarEnabled) {
 				try {
 					await calendar.deleteEvent(existing.googleEventId);
 				} catch (err) {
